@@ -54,5 +54,8 @@ export async function getAiCredentialStatus(userId: string) {
     .from(userAiCredentials)
     .where(eq(userAiCredentials.userId, userId))
     .limit(1);
-  return { configured: Boolean(credential), provider: credential?.provider ?? null };
+  return {
+    configured: Boolean(credential),
+    provider: credential?.provider ?? null,
+  };
 }

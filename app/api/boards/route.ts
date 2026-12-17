@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
-import { createBoard } from "@/services/board.service";
+import { createBoard, listBoards } from "@/services/board.service";
 import { requireAuthenticatedUser } from "@/services/auth.service";
 import { apiErrorResponse, readJsonObject } from "@/lib/api-response";
+
+export async function GET() {
+  try {
+    const { userId } = await requireAuthenticatedUser();
+    return NextResponse.json({ boards: await listBoards(userId) });
+  } catch (error) {
+    return apiErrorResponse(error);
+  }
+}
 
 export async function POST(request: Request) {
   try {

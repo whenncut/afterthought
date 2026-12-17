@@ -24,14 +24,23 @@ This project does not run migrations automatically.
 
 Google sign-up and login share the OAuth flow. Starting the flow and its callback are public endpoints; the callback creates an account on first sign-in and starts an opaque, server-side session.
 
-| Method | Endpoint                       | Purpose                                        |
-| ------ | ------------------------------ | ---------------------------------------------- |
-| `GET`  | `/api/auth/google`             | Start Google OAuth sign-in/sign-up             |
-| `GET`  | `/api/auth/google/callback`    | Complete OAuth and set the session cookie      |
-| `POST` | `/api/auth/logout`             | Revoke the current session                     |
-| `PUT`  | `/api/ai-credentials`          | Save the authenticated user’s Gemini API key   |
-| `POST` | `/api/boards`                  | Create a board from `{ "name": "..." }`        |
-| `POST` | `/api/boards/{boardId}/slides` | Add a slide using multipart form field `image` |
+| Method   | Endpoint                                       | Purpose                                        |
+| -------- | ---------------------------------------------- | ---------------------------------------------- |
+| `GET`    | `/api/auth/google`                             | Start Google OAuth sign-in/sign-up             |
+| `GET`    | `/api/auth/google/callback`                    | Complete OAuth and set the session cookie      |
+| `GET`    | `/api/auth/me`                                 | Return the signed-in user                      |
+| `POST`   | `/api/auth/logout`                             | Revoke the current session                     |
+| `GET`    | `/api/ai-credentials`                          | Return whether an AI key is configured         |
+| `PUT`    | `/api/ai-credentials`                          | Save the authenticated user’s Gemini API key   |
+| `GET`    | `/api/boards`                                  | List the user's boards                         |
+| `POST`   | `/api/boards`                                  | Create a board from `{ "name": "..." }`        |
+| `GET`    | `/api/boards/{boardId}`                        | Load a board with its slides and transcripts   |
+| `DELETE` | `/api/boards/{boardId}`                        | Delete a board and its stored images           |
+| `POST`   | `/api/boards/{boardId}/slides`                 | Add a slide using multipart form field `image` |
+| `DELETE` | `/api/boards/{boardId}/slides/{slideId}`       | Delete a slide and its stored image            |
+| `GET`    | `/api/boards/{boardId}/slides/{slideId}/image` | Stream the original image                      |
+| `POST`   | `/api/boards/{boardId}/slides/{slideId}/retry` | Retry AI transcription                         |
+| `GET`    | `/api/search?q=...`                            | Search transcripts and understanding briefs    |
 
 All endpoints except the OAuth start and callback require the `wb_session` HttpOnly cookie. The cookie contains an opaque random session token; only its SHA-256 hash is stored in PostgreSQL. Browser JavaScript cannot read the cookie. The AI key and Google OAuth tokens are encrypted at rest with `TOKEN_ENCRYPTION_KEY` and are never returned by these endpoints.
 
