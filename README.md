@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Whiteboard to Knowledge
 
-## Getting Started
+Next.js application for turning whiteboard photographs into searchable knowledge.
 
-First, run the development server:
+## API setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Copy `.env.example` to `.env.local` and configure PostgreSQL, Google OAuth, the token encryption key, and Cloudflare R2. Register this Google OAuth redirect URI:
+
+```text
+http://localhost:3000/api/auth/google/callback
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Use the matching public URL for production. Generate `TOKEN_ENCRYPTION_KEY` with `openssl rand -base64 32`. Keep all values server-side; do not prefix secrets with `NEXT_PUBLIC_`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The schema is in `db/schema.ts`. A SQL migration has been generated in `drizzle/`; after setting `DATABASE_URL`, apply it with:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run db:migrate
+```
 
-## Learn More
+This project does not run migrations automatically.
 
-To learn more about Next.js, take a look at the following resources:
+## API endpoints
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Google sign-up and login share the OAuth flow. Starting the flow and its callback are public endpoints; the callback creates an account on first sign-in and starts an opaque, server-side session.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Method | Endpoint                       | Purpose                                        |
+| ------ | ------------------------------ | ---------------------------------------------- |
+| `GET`  | `/api/auth/google`             | Start Google OAuth sign-in/sign-up             |
+| `GET`  | `/api/auth/google/callback`    | Complete OAuth and set the session cookie      |
+| `POST` | `/api/auth/logout`             | Revoke the current session                     |
+| `PUT`  | `/api/ai-credentials`          | Save the authenticated user’s Gemini API key   |
+| `POST` | `/api/boards`                  | Create a board from `{ "name": "..." }`        |
+| `POST` | `/api/boards/{boardId}/slides` | Add a slide using multipart form field `image` |
 
-## Deploy on Vercel
+All endpoints except the OAuth start and callback require the `wb_session` HttpOnly cookie. The cookie contains an opaque random session token; only its SHA-256 hash is stored in PostgreSQL. Browser JavaScript cannot read the cookie. The AI key and Google OAuth tokens are encrypted at rest with `TOKEN_ENCRYPTION_KEY` and are never returned by these endpoints.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Slide uploads accept JPEG, PNG, and WebP images up to 10 MB. Each original image is stored in R2, and each slide starts with `processing_status = pending`; transcript processing will be added separately.

@@ -53,6 +53,29 @@ export const userSsoCredentials = pgTable(
   ],
 );
 
+export const userAiCredentials = pgTable(
+  "user_ai_credentials",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    encryptedApiKey: text("encrypted_api_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "user_ai_credentials_provider_check",
+      sql`${table.provider} = 'gemini'`,
+    ),
+  ],
+);
+
 export const sessions = pgTable(
   "sessions",
   {
@@ -108,8 +131,7 @@ export const slides = pgTable(
     position: integer("position").notNull(),
     imageObjectKey: text("image_object_key").notNull().unique(),
     imageContentType: text("image_content_type").notNull(),
-    imageSizeBytes: bigint("image_size_bytes", { mode: "number" })
-      .notNull(),
+    imageSizeBytes: bigint("image_size_bytes", { mode: "number" }).notNull(),
     processingStatus: text("processing_status").notNull(),
     transcript: jsonb("transcript"),
     processingError: text("processing_error"),
