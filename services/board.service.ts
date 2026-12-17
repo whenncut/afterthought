@@ -1,13 +1,19 @@
 import "server-only";
 
-import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
 import { randomBytes } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { boards, slides } from "@/db/schema";
 import { BusinessError } from "@/lib/errors";
 import { createR2Client, getR2BucketName } from "@/lib/storage/r2";
+import { getAiCredentialForServer } from "@/services/ai-credentials.service";
+import { transcribeWhiteboard } from "@/services/gemini.service";
 
 const MAX_SLIDE_SIZE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -28,6 +34,102 @@ export async function createBoard(userId: string, name: unknown) {
       createdAt: boards.createdAt,
     });
   return board;
+}
+
+export async function listBoards(userId: string) {
+  return db
+    .select({ id: boards.id, name: boards.name, createdAt: boards.createdAt, updatedAt: boards.updatedAt })
+    .from(boards)
+    .where(eq(boards.userId, userId))
+    .orderBy(desc(boards.updatedAt));
+}
+
+export async function getBoard(userId: string, boardId: string) {
+  const [board] = await db
+    .select({ id: boards.id, name: boards.name, createdAt: boards.createdAt, updatedAt: boards.updatedAt })
+    .from(boards)
+    .where(and(eq(boards.id, boardId), eq(boards.userId, userId)))
+    .limit(1);
+  if (!board) throw new BusinessError("Board not found", 404);
+  const boardSlides = await db
+    .select({ id: slides.id, position: slides.position, imageContentType: slides.imageContentType, imageSizeBytes: slides.imageSizeBytes, processingStatus: slides.processingStatus, transcript: slides.transcript, processingError: slides.processingError, createdAt: slides.createdAt, updatedAt: slides.updatedAt })
+    .from(slides)
+    .where(eq(slides.boardId, boardId))
+    .orderBy(slides.position);
+  return { ...board, slides: boardSlides };
+}
+
+export async function deleteBoard(userId: string, boardId: string) {
+  const ownedBoard = await getBoard(userId, boardId);
+  const r2 = createR2Client();
+  const bucket = getR2BucketName();
+  const objectKeys = await db.select({ key: slides.imageObjectKey }).from(slides).where(eq(slides.boardId, boardId));
+  for (const { key } of objectKeys) {
+    await r2.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+  }
+  await db.delete(boards).where(and(eq(boards.id, ownedBoard.id), eq(boards.userId, userId)));
+}
+
+export async function deleteSlide(userId: string, boardId: string, slideId: string) {
+  const [slide] = await db
+    .select({ id: slides.id, imageObjectKey: slides.imageObjectKey })
+    .from(slides)
+    .innerJoin(boards, eq(slides.boardId, boards.id))
+    .where(and(eq(boards.id, boardId), eq(boards.userId, userId), eq(slides.id, slideId)))
+    .limit(1);
+  if (!slide) throw new BusinessError("Slide not found", 404);
+  await createR2Client().send(new DeleteObjectCommand({ Bucket: getR2BucketName(), Key: slide.imageObjectKey }));
+  await db.delete(slides).where(eq(slides.id, slide.id));
+}
+
+export async function getSlideImage(userId: string, boardId: string, slideId: string) {
+  const [slide] = await db
+    .select({ imageObjectKey: slides.imageObjectKey, imageContentType: slides.imageContentType })
+    .from(slides)
+    .innerJoin(boards, eq(slides.boardId, boards.id))
+    .where(and(eq(boards.id, boardId), eq(boards.userId, userId), eq(slides.id, slideId)))
+    .limit(1);
+  if (!slide) throw new BusinessError("Slide not found", 404);
+  const response = await createR2Client().send(new GetObjectCommand({ Bucket: getR2BucketName(), Key: slide.imageObjectKey }));
+  if (!response.Body) throw new BusinessError("Image not found", 404);
+  return { body: response.Body.transformToWebStream(), contentType: slide.imageContentType };
+}
+
+export async function searchKnowledge(userId: string, query: string) {
+  const term = `%${query}%`;
+  return db
+    .select({ boardId: boards.id, boardName: boards.name, slideId: slides.id, position: slides.position, transcript: slides.transcript })
+    .from(slides)
+    .innerJoin(boards, eq(slides.boardId, boards.id))
+    .where(and(eq(boards.userId, userId), or(ilike(sql`(${slides.transcript} ->> 'transcript')`, term), ilike(sql`(${slides.transcript} ->> 'understandingBrief')`, term))))
+    .orderBy(boards.name, slides.position)
+    .limit(50);
+}
+
+export async function retrySlideProcessing(userId: string, boardId: string, slideId: string) {
+  const [slide] = await db
+    .select({ id: slides.id, imageObjectKey: slides.imageObjectKey, imageContentType: slides.imageContentType })
+    .from(slides)
+    .innerJoin(boards, eq(slides.boardId, boards.id))
+    .where(and(eq(boards.id, boardId), eq(boards.userId, userId), eq(slides.id, slideId)))
+    .limit(1);
+  if (!slide) throw new BusinessError("Slide not found", 404);
+  const credential = await getAiCredentialForServer(userId);
+  if (!credential || credential.provider !== "gemini" || !credential.apiKey) {
+    throw new BusinessError("Configure your Gemini API key before retrying", 409);
+  }
+  const imageResponse = await createR2Client().send(new GetObjectCommand({ Bucket: getR2BucketName(), Key: slide.imageObjectKey }));
+  if (!imageResponse.Body) throw new BusinessError("Image not found", 404);
+  const imageBytes = Buffer.from(await imageResponse.Body.transformToByteArray());
+  await db.update(slides).set({ processingStatus: "pending", processingError: null, updatedAt: new Date() }).where(eq(slides.id, slide.id));
+  try {
+    const transcript = await transcribeWhiteboard(credential.apiKey, imageBytes, slide.imageContentType);
+    const [updatedSlide] = await db.update(slides).set({ transcript, processingStatus: "completed", processingError: null, updatedAt: new Date() }).where(eq(slides.id, slide.id)).returning({ id: slides.id, boardId: slides.boardId, position: slides.position, processingStatus: slides.processingStatus, transcript: slides.transcript, processingError: slides.processingError, createdAt: slides.createdAt });
+    return updatedSlide;
+  } catch {
+    const [updatedSlide] = await db.update(slides).set({ processingStatus: "failed", processingError: "AI transcription failed. The original image is saved; check your Gemini credentials and try again.", updatedAt: new Date() }).where(eq(slides.id, slide.id)).returning({ id: slides.id, boardId: slides.boardId, position: slides.position, processingStatus: slides.processingStatus, transcript: slides.transcript, processingError: slides.processingError, createdAt: slides.createdAt });
+    return updatedSlide;
+  }
 }
 
 export async function addSlide(
@@ -80,6 +182,18 @@ export async function addSlide(
     .limit(1);
   if (!board) throw new BusinessError("Board not found", 404);
 
+  const aiCredential = await getAiCredentialForServer(userId);
+  if (
+    !aiCredential ||
+    aiCredential.provider !== "gemini" ||
+    !aiCredential.apiKey
+  ) {
+    throw new BusinessError(
+      "Configure your Gemini API key before adding a slide",
+      409,
+    );
+  }
+
   const [positionResult] = await db
     .select({
       nextPosition: sql<number>`COALESCE(MAX(${slides.position}), 0) + 1`,
@@ -105,8 +219,17 @@ export async function addSlide(
     }),
   );
 
+  let slide: {
+    id: string;
+    boardId: string;
+    position: number;
+    processingStatus: string;
+    transcript: unknown;
+    processingError: string | null;
+    createdAt: Date;
+  };
   try {
-    const [slide] = await db
+    const [createdSlide] = await db
       .insert(slides)
       .values({
         boardId,
@@ -121,13 +244,62 @@ export async function addSlide(
         boardId: slides.boardId,
         position: slides.position,
         processingStatus: slides.processingStatus,
+        transcript: slides.transcript,
+        processingError: slides.processingError,
         createdAt: slides.createdAt,
       });
-    return slide;
+    slide = createdSlide;
   } catch (error) {
     await r2
       .send(new DeleteObjectCommand({ Bucket: bucket, Key: objectKey }))
       .catch(() => undefined);
     throw error;
+  }
+
+  try {
+    const transcript = await transcribeWhiteboard(
+      aiCredential.apiKey,
+      imageBytes,
+      detectedType,
+    );
+    const [processedSlide] = await db
+      .update(slides)
+      .set({
+        transcript,
+        processingStatus: "completed",
+        processingError: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(slides.id, slide.id))
+      .returning({
+        id: slides.id,
+        boardId: slides.boardId,
+        position: slides.position,
+        processingStatus: slides.processingStatus,
+        transcript: slides.transcript,
+        processingError: slides.processingError,
+        createdAt: slides.createdAt,
+      });
+    return processedSlide;
+  } catch {
+    const [failedSlide] = await db
+      .update(slides)
+      .set({
+        processingStatus: "failed",
+        processingError:
+          "AI transcription failed. The original image is saved; check your Gemini credentials and try again.",
+        updatedAt: new Date(),
+      })
+      .where(eq(slides.id, slide.id))
+      .returning({
+        id: slides.id,
+        boardId: slides.boardId,
+        position: slides.position,
+        processingStatus: slides.processingStatus,
+        transcript: slides.transcript,
+        processingError: slides.processingError,
+        createdAt: slides.createdAt,
+      });
+    return failedSlide;
   }
 }

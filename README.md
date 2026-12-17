@@ -35,4 +35,6 @@ Google sign-up and login share the OAuth flow. Starting the flow and its callbac
 
 All endpoints except the OAuth start and callback require the `wb_session` HttpOnly cookie. The cookie contains an opaque random session token; only its SHA-256 hash is stored in PostgreSQL. Browser JavaScript cannot read the cookie. The AI key and Google OAuth tokens are encrypted at rest with `TOKEN_ENCRYPTION_KEY` and are never returned by these endpoints.
 
-Slide uploads accept JPEG, PNG, and WebP images up to 10 MB. Each original image is stored in R2, and each slide starts with `processing_status = pending`; transcript processing will be added separately.
+Slide uploads accept JPEG, PNG, and WebP images up to 10 MB. Configure the authenticated user's Gemini key with `PUT /api/ai-credentials` and `{ "provider": "gemini", "apiKey": "..." }` before adding a slide. If no Gemini key is configured, the upload returns an error before storing the image or creating a slide. With a key configured, the original image is saved in R2 and sent to Gemini for transcription; the validated transcript is stored on the slide. If transcription fails, the original image and slide are retained with a failed processing status.
+
+The Gemini prompt and model request are in `services/gemini.service.ts`. The transcript JSON structure is documented in `docs/whiteboard-transcript.md`.

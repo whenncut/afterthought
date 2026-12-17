@@ -211,6 +211,16 @@ export async function requireAuthenticatedUser() {
   return { userId: session.userId, token };
 }
 
+export async function getCurrentUser(userId: string) {
+  const [user] = await db
+    .select({ id: users.id, email: users.email, createdAt: users.createdAt })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!user) throw new BusinessError("User not found", 404);
+  return user;
+}
+
 export async function logout(token: string) {
   await db
     .delete(sessions)

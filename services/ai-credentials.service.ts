@@ -47,3 +47,12 @@ export async function getAiCredentialForServer(userId: string) {
       }
     : null;
 }
+
+export async function getAiCredentialStatus(userId: string) {
+  const [credential] = await db
+    .select({ provider: userAiCredentials.provider })
+    .from(userAiCredentials)
+    .where(eq(userAiCredentials.userId, userId))
+    .limit(1);
+  return { configured: Boolean(credential), provider: credential?.provider ?? null };
+}
