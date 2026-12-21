@@ -18,6 +18,7 @@ import {
   Sparkles,
   User,
   X,
+  User2Icon
 } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { useAuthUser } from "@/components/layout/auth-context";
@@ -141,7 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       {/* Top bar: Brand left · Centered search · Profile menu right */}
       <header className="sticky top-0 z-30 shrink-0 bg-canvas/90 backdrop-blur-md">
-        <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-3 md:grid md:h-16 md:grid-cols-[1fr_minmax(0,580px)_1fr] md:gap-4 md:px-8 md:py-0">
+        <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-3 md:grid md:h-20 md:grid-cols-[1fr_minmax(0,580px)_1fr] md:gap-4 md:px-8 md:py-0">
           {/* Left: Lockup Logo */}
           <div className="order-1 flex shrink-0 items-center justify-start">
             <Link
@@ -216,9 +217,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-expanded={menuOpen}
               aria-controls={menuOpen ? menuId : undefined}
               title={user.email}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-border-strong bg-surface text-xs font-medium text-ink uppercase shadow-[0_1px_2px_rgba(32,33,31,0.04)] transition-colors hover:border-ink hover:bg-surface-muted"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border-strong bg-surface text-ink shadow-[0_1px_2px_rgba(32,33,31,0.04)] transition-colors hover:border-ink hover:bg-surface-muted"
             >
-              {user.email.charAt(0)}
+              <User2Icon className="h-4.5 w-4.5" strokeWidth={1.7} />
             </button>
 
             {menuOpen ? (

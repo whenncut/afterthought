@@ -343,7 +343,7 @@ export function SlideDetailView({
 
   if (loading) {
     return (
-      <div className="flex flex-1 flex-col lg:h-[calc(100dvh-4rem)] lg:overflow-hidden">
+      <div className="flex flex-1 flex-col lg:h-[calc(100dvh-5rem)] lg:overflow-hidden">
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface px-5">
           <Skeleton className="h-4 w-56" />
           <Skeleton className="h-8 w-24" />
@@ -467,7 +467,7 @@ export function SlideDetailView({
         : "jpg";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-4rem)] lg:overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-5rem)] lg:overflow-hidden">
       {/* Compact top navigation bar */}
       <header className="flex min-h-[56px] shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-border bg-surface px-4 py-2 md:px-5">
         <div className="flex min-w-0 items-center gap-2.5">

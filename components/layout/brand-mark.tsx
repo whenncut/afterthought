@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils/format";
 type BrandSize = "sm" | "md" | "lg";
 
 const lockupHeights: Record<BrandSize, string> = {
-  sm: "h-8",
-  md: "h-10",
-  lg: "h-11",
+  sm: "h-10",
+  md: "h-11 sm:h-14",
+  lg: "h-12 sm:h-16",
 };
 
 const markSizes: Record<BrandSize, { imgClass: string; px: number }> = {

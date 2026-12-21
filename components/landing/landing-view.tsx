@@ -31,7 +31,7 @@ export function LandingView({
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="mx-auto flex h-16 w-full max-w-[960px] items-center justify-between gap-3 px-5 md:px-8">
+      <header className="mx-auto flex h-20 w-full max-w-[960px] items-center justify-between gap-3 px-5 md:px-8">
         <Link href="/" className="rounded-[8px]">
           <BrandMark size="lg" />
         </Link>
