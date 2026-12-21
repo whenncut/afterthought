@@ -6,6 +6,13 @@ import {
 } from "@/services/auth.service";
 import { apiErrorResponse } from "@/lib/api-response";
 
+function safeErrorCode(error: unknown) {
+  if (!error || typeof error !== "object" || !("code" in error)) {
+    return undefined;
+  }
+  return typeof error.code === "string" ? error.code : undefined;
+}
+
 export async function GET(request: NextRequest) {
   try {
     const code = request.nextUrl.searchParams.get("code");
@@ -25,6 +32,13 @@ export async function GET(request: NextRequest) {
     );
     return response;
   } catch (error) {
+    const cause = error instanceof Error ? error.cause : undefined;
+    console.error("Google OAuth callback failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      code: safeErrorCode(error),
+      causeName: cause instanceof Error ? cause.name : undefined,
+      causeCode: safeErrorCode(cause),
+    });
     return apiErrorResponse(error);
   }
 }
