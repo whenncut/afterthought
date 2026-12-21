@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   configureAiCredentials,
+  deleteAiCredentials,
   getAiCredentialStatus,
 } from "@/services/ai-credentials.service";
 import { requireAuthenticatedUser } from "@/services/auth.service";
@@ -25,6 +26,15 @@ export async function PUT(request: Request) {
       body.apiKey,
     );
     return NextResponse.json(result);
+  } catch (error) {
+    return apiErrorResponse(error);
+  }
+}
+
+export async function DELETE() {
+  try {
+    const { userId } = await requireAuthenticatedUser();
+    return NextResponse.json(await deleteAiCredentials(userId));
   } catch (error) {
     return apiErrorResponse(error);
   }

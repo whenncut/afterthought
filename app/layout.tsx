@@ -1,17 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { fontClassNames } from "@/app/fonts";
 import { ToastProvider } from "@/components/ui/toast";
-
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-});
+import { themeCssVars } from "@/config/theme.config";
 
 export const metadata: Metadata = {
   title: {
@@ -24,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="en" className={fontClassNames} style={themeCssVars}>
       <body className="bg-canvas text-ink font-sans antialiased">
         <ToastProvider>{children}</ToastProvider>
       </body>

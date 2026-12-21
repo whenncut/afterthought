@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -24,7 +24,10 @@ import type {
 } from "@/lib/types/api";
 import { formatRelativeDate, formatSlideCount } from "@/lib/utils/format";
 import { SlideCard } from "@/components/slides/slide-card";
-import { SlideUploadControl } from "@/components/slides/slide-upload-control";
+import {
+  SlideUploadControl,
+  validateSlideFile,
+} from "@/components/slides/slide-upload-control";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,6 +45,8 @@ export function BoardWorkspaceView({ boardId }: { boardId: string }) {
 
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const dragDepthRef = useRef(0);
   const [retryingSlideId, setRetryingSlideId] = useState<string | null>(null);
   const [slideToDelete, setSlideToDelete] = useState<SlideDetail | null>(null);
   const [deletingSlide, setDeletingSlide] = useState(false);
@@ -262,7 +267,7 @@ export function BoardWorkspaceView({ boardId }: { boardId: string }) {
     try {
       await api.boards.delete(board.id);
       toast.success(`Deleted "${board.name}".`);
-      router.push("/");
+      router.push("/board");
     } catch (err) {
       if (isUnauthorizedError(err)) {
         handleUnauthorized();
@@ -313,7 +318,7 @@ export function BoardWorkspaceView({ boardId }: { boardId: string }) {
         <p className="mt-1.5 max-w-sm text-sm text-ink-secondary">
           This board doesn&apos;t exist or may have been deleted.
         </p>
-        <Link href="/" className="mt-5">
+        <Link href="/board" className="mt-5">
           <Button variant="secondary">Back to My Boards</Button>
         </Link>
       </div>
@@ -335,7 +340,7 @@ export function BoardWorkspaceView({ boardId }: { boardId: string }) {
             {error || "An unexpected error occurred."}
           </p>
           <div className="mt-5 flex items-center gap-2">
-            <Link href="/">
+            <Link href="/board">
               <Button variant="ghost">Back to My Boards</Button>
             </Link>
             <Button variant="secondary" onClick={() => void fetchBoard()}>
@@ -348,15 +353,72 @@ export function BoardWorkspaceView({ boardId }: { boardId: string }) {
     );
   }
 
+  const handleDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    if (!isDraggingFile) setIsDraggingFile(true);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = uploading ? "none" : "copy";
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setIsDraggingFile(false);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    dragDepthRef.current = 0;
+    setIsDraggingFile(false);
+    if (uploading) return;
+    const file = event.dataTransfer.files?.[0];
+    if (!file) return;
+    const validationError = validateSlideFile(file);
+    if (validationError) {
+      setUploadError(validationError);
+      toast.error(validationError);
+      return;
+    }
+    void handleUploadFile(file);
+  };
+
   const aiMissing = aiStatus !== null && !aiStatus.configured;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col px-5 py-7 md:px-10 md:py-10">
+    <div
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className="relative mx-auto flex w-full max-w-[1280px] flex-1 flex-col px-5 py-7 md:px-10 md:py-10"
+    >
+      {isDraggingFile ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center rounded-[12px] border-2 border-dashed border-ink bg-canvas/90 backdrop-blur-[2px]"
+        >
+          <div className="flex flex-col items-center gap-2 rounded-[10px] border border-border bg-surface px-8 py-6 shadow-sm">
+            <ImagePlus className="h-6 w-6 text-ink" />
+            <p className="text-sm font-medium text-ink">
+              Drop photograph to upload
+            </p>
+            <p className="text-xs text-ink-muted">JPEG, PNG, or WebP · Max 10 MB</p>
+          </div>
+        </div>
+      ) : null}
       <nav
         aria-label="Breadcrumb"
         className="flex items-center gap-1.5 text-xs text-ink-muted"
       >
-        <Link href="/" className="transition-colors hover:text-ink">
+        <Link href="/board" className="transition-colors hover:text-ink">
           My Boards
         </Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -12,7 +12,7 @@ export default function NotFound() {
       <p className="mt-2 max-w-sm text-sm text-ink-secondary">
         The page you&apos;re looking for doesn&apos;t exist or may have moved.
       </p>
-      <Link href="/" className="mt-6">
+      <Link href="/board" className="mt-6">
         <Button variant="primary">Go to My Boards</Button>
       </Link>
     </div>

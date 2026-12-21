@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutGrid,
   Menu,
@@ -24,16 +24,11 @@ type NavItem = {
 
 const primaryNav: NavItem[] = [
   {
-    href: "/",
+    href: "/board",
     label: "My Boards",
     icon: LayoutGrid,
-    isActive: (pathname) => pathname === "/" || pathname.startsWith("/boards/"),
-  },
-  {
-    href: "/search",
-    label: "Search",
-    icon: Search,
-    isActive: (pathname) => pathname.startsWith("/search"),
+    isActive: (pathname) =>
+      pathname === "/board" || pathname.startsWith("/boards/"),
   },
 ];
 
@@ -65,7 +60,7 @@ function SidebarContent({
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center px-4">
         <Link
-          href="/"
+          href="/board"
           onClick={onNavigate}
           className="rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
@@ -153,8 +148,11 @@ function SidebarContent({
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const user = useAuthUser();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -170,10 +168,44 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [drawerOpen]);
 
+  // Press `/` anywhere outside inputs to focus the top search bar
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      router.push("/search");
+      return;
+    }
+    const params = new URLSearchParams({ q: trimmed });
+    router.push(`/search?${params.toString()}`);
+  };
+
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
       {/* Desktop persistent sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 border-r border-border bg-surface md:block">
+      <aside className="sticky top-0 hidden h-screen w-[224px] shrink-0 border-r border-border bg-surface md:block">
         <SidebarContent pathname={pathname} email={user.email} />
       </aside>
 
@@ -210,29 +242,63 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile top header */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-surface px-4 md:hidden">
-          <div className="flex items-center gap-2.5">
+        {/* Top bar with global search — blends seamlessly into canvas */}
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 bg-canvas/90 px-4 backdrop-blur-md md:px-10">
+          <div className="flex shrink-0 items-center gap-2 md:hidden">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={drawerOpen}
-              className="flex h-8 w-8 items-center justify-center rounded-[6px] text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              className="flex h-9 w-9 items-center justify-center rounded-[8px] text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
             >
               <Menu className="h-4.5 w-4.5" aria-hidden="true" />
             </button>
-            <Link href="/" className="rounded-[6px]">
-              <BrandMark />
+            <Link href="/board" className="rounded-[6px]">
+              <BrandMark showWordmark={false} />
             </Link>
           </div>
-          <Link
-            href="/search"
-            aria-label="Search boards"
-            className="flex h-8 w-8 items-center justify-center rounded-[6px] text-ink-secondary hover:bg-surface-muted hover:text-ink"
+
+          <form
+            role="search"
+            onSubmit={handleSearchSubmit}
+            className="relative flex min-w-0 flex-1 md:max-w-[680px]"
           >
-            <Search className="h-4 w-4" aria-hidden="true" />
-          </Link>
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              aria-hidden="true"
+            />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search whiteboards, notes, and ideas..."
+              maxLength={200}
+              aria-label="Search whiteboards"
+              className="h-11 w-full rounded-[10px] border border-border-strong/80 bg-surface pr-12 pl-10 text-sm text-ink shadow-[0_1px_2px_rgba(32,33,31,0.04)] placeholder:text-ink-muted transition-all focus:border-ink focus:shadow-[0_2px_10px_rgba(32,33,31,0.06)] focus:outline-none"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  searchInputRef.current?.focus();
+                }}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-ink-muted hover:bg-surface-muted hover:text-ink"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : (
+              <kbd
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-[5px] border border-border bg-canvas px-1.5 py-0.5 font-mono text-[10.5px] text-ink-muted sm:inline-block"
+              >
+                /
+              </kbd>
+            )}
+          </form>
         </header>
 
         <main className="flex min-w-0 flex-1 flex-col">{children}</main>

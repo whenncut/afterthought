@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowUpRight, Loader2, Search, X } from "lucide-react";
 import { api, getErrorMessage, isUnauthorizedError } from "@/lib/api/client";
 import type { SearchResultItem } from "@/lib/types/api";
@@ -23,7 +23,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
         part.match ? (
           <mark
             key={index}
-            className="rounded-[3px] bg-[#ede6c8] px-0.5 font-medium text-ink"
+            className="rounded-[3px] bg-highlight px-0.5 font-medium text-ink"
           >
             {part.text}
           </mark>
@@ -37,14 +37,22 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
 
 export function SearchView() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(urlQuery);
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
   const [activeQuery, setActiveQuery] = useState("");
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    setQuery(urlQuery);
+  }
 
   const handleUnauthorized = useCallback(() => {
     router.replace("/login?error=session_expired");

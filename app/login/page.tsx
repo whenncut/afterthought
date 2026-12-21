@@ -21,7 +21,7 @@ async function LoginContent({
 }) {
   const user = await getOptionalServerUser();
   if (user) {
-    redirect("/");
+    redirect("/board");
   }
 
   const params = await searchParams;

@@ -8,11 +8,13 @@ import {
   Eye,
   EyeOff,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { api, getErrorMessage, isUnauthorizedError } from "@/lib/api/client";
 import type { AiCredentialStatus } from "@/lib/types/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 
@@ -32,6 +34,8 @@ export function AiSettingsView() {
   const [showKey, setShowKey] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const handleUnauthorized = useCallback(() => {
     router.replace("/login?error=session_expired");
@@ -116,6 +120,27 @@ export function AiSettingsView() {
       setFormError(getErrorMessage(err, "Unable to save API key."));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteKey = async () => {
+    setDeleting(true);
+    try {
+      const nextStatus = await api.aiCredentials.remove();
+      setStatus(nextStatus);
+      setApiKey("");
+      setShowKey(false);
+      setFormError(null);
+      setDeleteOpen(false);
+      toast.success("Gemini API key removed.");
+    } catch (err) {
+      if (isUnauthorizedError(err)) {
+        handleUnauthorized();
+        return;
+      }
+      toast.error(getErrorMessage(err, "Unable to remove API key."));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -275,8 +300,27 @@ export function AiSettingsView() {
                   )}
                 </div>
 
-                <div className="flex justify-end pt-1">
-                  <Button type="submit" variant="primary" loading={saving}>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  {status?.configured ? (
+                    <Button
+                      type="button"
+                      variant="dangerOutline"
+                      size="sm"
+                      disabled={saving || deleting}
+                      onClick={() => setDeleteOpen(true)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Remove key
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={saving}
+                    disabled={deleting}
+                  >
                     {status?.configured ? "Update key" : "Save key"}
                   </Button>
                 </div>
@@ -285,6 +329,17 @@ export function AiSettingsView() {
           </>
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        title="Remove Gemini API key?"
+        description="Slide uploads and transcription retries will require adding a new key. Your existing boards and transcriptions will remain intact."
+        confirmLabel="Remove key"
+        destructive
+        loading={deleting}
+        onConfirm={() => void handleDeleteKey()}
+        onClose={() => setDeleteOpen(false)}
+      />
     </div>
   );
 }

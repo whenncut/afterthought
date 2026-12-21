@@ -96,3 +96,11 @@ export function splitHighlightParts(
       match: part.toLowerCase() === needle.toLowerCase(),
     }));
 }
+
+/**
+ * Detects box-drawing or ASCII flow arrows in a transcript so monospace
+ * formatting preserves the original visual alignment.
+ */
+export function hasAsciiDiagram(text: string): boolean {
+  return /[─│┌┐└┘├┤┬┴┼▼▲►◄→←⟶⟵↳]|-->|==>|\|[\s]*\n/.test(text);
+}

@@ -7,14 +7,14 @@ import { cn } from "@/lib/utils/format";
 export function CollapsibleSection({
   title,
   count,
-  badge,
+  action,
   defaultOpen = true,
   children,
   className,
 }: {
   title: string;
   count?: number;
-  badge?: ReactNode;
+  action?: ReactNode;
   defaultOpen?: boolean;
   children: ReactNode;
   className?: string;
@@ -24,14 +24,14 @@ export function CollapsibleSection({
 
   return (
     <section className={cn("border-b border-border last:border-b-0", className)}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={contentId}
-        onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-surface-muted/60"
-      >
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex items-center justify-between gap-2 px-5 py-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={contentId}
+          onClick={() => setOpen((prev) => !prev)}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-[6px] py-0.5 text-left transition-colors hover:text-ink"
+        >
           {open ? (
             <ChevronDown
               className="h-4 w-4 shrink-0 text-ink-muted"
@@ -43,13 +43,15 @@ export function CollapsibleSection({
               aria-hidden="true"
             />
           )}
-          <span className="text-sm font-medium text-ink">{title}</span>
+          <span className="text-[13.5px] font-medium text-ink">{title}</span>
           {typeof count === "number" ? (
-            <span className="text-xs text-ink-muted">{count}</span>
+            <span className="rounded-full bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-ink-muted tabular-nums">
+              {count}
+            </span>
           ) : null}
-        </div>
-        {badge ? <div className="shrink-0">{badge}</div> : null}
-      </button>
+        </button>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
       {open ? (
         <div id={contentId} className="px-5 pb-5">
           {children}

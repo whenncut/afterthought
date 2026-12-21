@@ -25,7 +25,7 @@ export default function GlobalError({
         again or return to your boards.
       </p>
       <div className="mt-6 flex items-center gap-2">
-        <Link href="/">
+        <Link href="/board">
           <Button variant="secondary">My Boards</Button>
         </Link>
         <Button variant="primary" onClick={() => reset()}>

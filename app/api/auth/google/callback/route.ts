@@ -4,7 +4,6 @@ import {
   sessionCookieName,
   sessionCookieOptions,
 } from "@/services/auth.service";
-import { apiErrorResponse } from "@/lib/api-response";
 
 function safeErrorCode(error: unknown) {
   if (!error || typeof error !== "object" || !("code" in error)) {
@@ -15,16 +14,24 @@ function safeErrorCode(error: unknown) {
 
 export async function GET(request: NextRequest) {
   try {
+    const oauthError = request.nextUrl.searchParams.get("error");
+    if (oauthError) {
+      const codeParam =
+        oauthError === "access_denied" ? "access_denied" : "oauth_failed";
+      return NextResponse.redirect(
+        new URL(`/login?error=${codeParam}`, request.url),
+      );
+    }
+
     const code = request.nextUrl.searchParams.get("code");
     const state = request.nextUrl.searchParams.get("state");
     if (!code || !state) {
-      return NextResponse.json(
-        { error: "Missing OAuth code or state" },
-        { status: 400 },
+      return NextResponse.redirect(
+        new URL("/login?error=oauth_failed", request.url),
       );
     }
     const session = await completeGoogleLogin(code, state);
-    const response = NextResponse.redirect(new URL("/", request.url));
+    const response = NextResponse.redirect(new URL("/board", request.url));
     response.cookies.set(
       sessionCookieName(),
       session.token,
@@ -39,6 +46,8 @@ export async function GET(request: NextRequest) {
       causeName: cause instanceof Error ? cause.name : undefined,
       causeCode: safeErrorCode(cause),
     });
-    return apiErrorResponse(error);
+    return NextResponse.redirect(
+      new URL("/login?error=oauth_failed", request.url),
+    );
   }
 }

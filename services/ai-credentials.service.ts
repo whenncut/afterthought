@@ -59,3 +59,13 @@ export async function getAiCredentialStatus(userId: string) {
     provider: credential?.provider ?? null,
   };
 }
+
+export async function deleteAiCredentials(userId: string) {
+  await db
+    .delete(userAiCredentials)
+    .where(eq(userAiCredentials.userId, userId));
+  return {
+    configured: false,
+    provider: null,
+  };
+}

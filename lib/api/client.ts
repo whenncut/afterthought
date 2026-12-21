@@ -108,6 +108,11 @@ export const api = {
         body: { provider, apiKey },
       });
     },
+    remove() {
+      return request<AiCredentialStatus>("/api/ai-credentials", {
+        method: "DELETE",
+      });
+    },
   },
   boards: {
     list(signal?: AbortSignal) {

@@ -74,7 +74,7 @@ export function DropdownMenu({
           setOpen((prev) => !prev);
         }}
         className={cn(
-          "inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink",
+          "inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink sm:h-7 sm:w-7",
           open && "bg-surface-muted text-ink",
           triggerClassName,
         )}
@@ -103,7 +103,7 @@ export function DropdownMenu({
                 item.onSelect();
               }}
               className={cn(
-                "flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-left text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                "flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-left text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5",
                 item.destructive
                   ? "text-danger hover:bg-danger-soft"
                   : "text-ink hover:bg-surface-muted",

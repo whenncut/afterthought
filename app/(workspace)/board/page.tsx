@@ -5,6 +5,6 @@ export const metadata: Metadata = {
   title: "My Boards",
 };
 
-export default function MyBoardsPage() {
+export default function BoardIndexPage() {
   return <BoardsView />;
 }

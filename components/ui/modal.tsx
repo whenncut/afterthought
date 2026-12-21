@@ -77,7 +77,7 @@ export function Modal({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "relative z-10 w-full rounded-[10px] border border-border bg-surface shadow-[0_8px_30px_rgba(32,33,31,0.08)]",
+          "relative z-10 max-h-[90dvh] w-full overflow-y-auto rounded-[10px] border border-border bg-surface shadow-[0_8px_30px_rgba(32,33,31,0.08)]",
           maxWidthClass,
         )}
       >
