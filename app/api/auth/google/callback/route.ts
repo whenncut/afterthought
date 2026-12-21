@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       const codeParam =
         oauthError === "access_denied" ? "access_denied" : "oauth_failed";
       return NextResponse.redirect(
-        new URL(`/login?error=${codeParam}`, request.url),
+        new URL(`/?error=${codeParam}`, request.url),
       );
     }
 
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     const state = request.nextUrl.searchParams.get("state");
     if (!code || !state) {
       return NextResponse.redirect(
-        new URL("/login?error=oauth_failed", request.url),
+        new URL("/?error=oauth_failed", request.url),
       );
     }
     const session = await completeGoogleLogin(code, state);
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
       causeCode: safeErrorCode(cause),
     });
     return NextResponse.redirect(
-      new URL("/login?error=oauth_failed", request.url),
+      new URL("/?error=oauth_failed", request.url),
     );
   }
 }

@@ -1,53 +1,60 @@
 import { cn } from "@/lib/utils/format";
 
+type BrandSize = "sm" | "md" | "lg";
+
+const lockupHeights: Record<BrandSize, string> = {
+  sm: "h-8",
+  md: "h-10",
+  lg: "h-11",
+};
+
+const markSizes: Record<BrandSize, { imgClass: string; px: number }> = {
+  sm: { imgClass: "h-7 w-7 rounded-[7px]", px: 28 },
+  md: { imgClass: "h-9 w-9 rounded-[8px]", px: 36 },
+  lg: { imgClass: "h-10 w-10 rounded-[9px]", px: 40 },
+};
+
 export function BrandMark({
   className,
   showWordmark = true,
+  size = "md",
 }: {
   className?: string;
   showWordmark?: boolean;
+  size?: BrandSize;
 }) {
-  return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <span
-        aria-hidden="true"
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border border-ink bg-ink text-white"
-      >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 16 16"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <rect
-            x="2"
-            y="2.75"
-            width="12"
-            height="8.5"
-            rx="1.25"
-            stroke="currentColor"
-            strokeWidth="1.4"
-          />
-          <path
-            d="M4.75 7.25C6 6 7 8.25 8.5 6.75C9.5 5.75 10.5 6.75 11.25 6.25"
-            stroke="#D4D4CE"
-            strokeWidth="1.35"
-            strokeLinecap="round"
-          />
-          <path
-            d="M5.5 13.25H10.5"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-        </svg>
+  if (!showWordmark) {
+    const mark = markSizes[size];
+    return (
+      <span className={cn("inline-flex items-center", className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/afterthought-mark.svg"
+          alt="Afterthought"
+          width={mark.px}
+          height={mark.px}
+          className={cn(
+            "shrink-0 border border-border object-cover",
+            mark.imgClass,
+          )}
+        />
       </span>
-      {showWordmark ? (
-        <span className="text-[15px] font-medium tracking-[-0.02em] text-ink">
-          Whiteboard
-        </span>
-      ) : null}
+    );
+  }
+
+  return (
+    <span className={cn("inline-flex items-center", className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/afterthought-lockup.svg"
+        alt="Afterthought"
+        width={700}
+        height={200}
+        className={cn(
+          "w-auto shrink-0 rounded-[8px] object-contain",
+          lockupHeights[size],
+        )}
+      />
     </span>
   );
 }

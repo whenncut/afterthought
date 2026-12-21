@@ -7,20 +7,13 @@ import { getOptionalServerUser } from "@/lib/auth/session";
 
 function WorkspaceShellSkeleton() {
   return (
-    <div className="flex min-h-screen bg-canvas">
-      <div className="hidden h-screen w-[232px] shrink-0 border-r border-border bg-surface p-4 md:block">
-        <Skeleton className="h-7 w-28" />
-        <div className="mt-8 space-y-2">
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-        </div>
-        <div className="mt-8 space-y-2">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-        </div>
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-3 md:grid md:h-16 md:grid-cols-[1fr_minmax(0,580px)_1fr] md:gap-4 md:px-8 md:py-0">
+        <Skeleton className="order-1 h-10 w-36" />
+        <Skeleton className="order-3 h-10 w-full basis-full rounded-[10px] md:order-2 md:h-11 md:basis-auto" />
+        <Skeleton className="order-2 h-9 w-9 justify-self-end rounded-full md:order-3" />
       </div>
-      <div className="flex-1 p-6 md:p-10">
+      <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-7 md:px-10 md:py-10">
         <Skeleton className="h-7 w-44" />
         <Skeleton className="mt-2 h-4 w-72" />
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -36,7 +29,7 @@ function WorkspaceShellSkeleton() {
 async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
   const user = await getOptionalServerUser();
   if (!user) {
-    redirect("/login");
+    redirect("/");
   }
   return (
     <AuthUserProvider user={user}>

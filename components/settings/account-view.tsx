@@ -23,7 +23,7 @@ export function AccountView() {
   const [signingOut, setSigningOut] = useState(false);
 
   const handleUnauthorized = useCallback(() => {
-    router.replace("/login?error=session_expired");
+    router.replace("/?error=session_expired");
   }, [router]);
 
   const fetchProfile = useCallback(
@@ -79,10 +79,10 @@ export function AccountView() {
     setSigningOut(true);
     try {
       await api.auth.logout();
-      router.replace("/login");
+      router.replace("/");
     } catch (err) {
       if (isUnauthorizedError(err)) {
-        router.replace("/login");
+        router.replace("/");
         return;
       }
       toast.error(getErrorMessage(err, "Unable to sign out."));
@@ -164,7 +164,7 @@ export function AccountView() {
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Sign out of Whiteboard?"
+        title="Sign out of Afterthought?"
         description="You will need to sign in with Google again to access your boards."
         confirmLabel="Sign out"
         loading={signingOut}

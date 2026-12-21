@@ -54,7 +54,7 @@ export function BoardWorkspaceView({ boardId }: { boardId: string }) {
   const [deletingBoard, setDeletingBoard] = useState(false);
 
   const handleUnauthorized = useCallback(() => {
-    router.replace("/login?error=session_expired");
+    router.replace("/?error=session_expired");
   }, [router]);
 
   const fetchBoard = useCallback(

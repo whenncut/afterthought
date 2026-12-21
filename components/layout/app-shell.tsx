@@ -1,11 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  Home,
   LayoutGrid,
-  Menu,
+  LogOut,
   Search,
   Sparkles,
   User,
@@ -13,160 +21,58 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { useAuthUser } from "@/components/layout/auth-context";
-import { cn } from "@/lib/utils/format";
-
-type NavItem = {
-  href: string;
-  label: string;
-  icon: typeof LayoutGrid;
-  isActive: (pathname: string) => boolean;
-};
-
-const primaryNav: NavItem[] = [
-  {
-    href: "/board",
-    label: "My Boards",
-    icon: LayoutGrid,
-    isActive: (pathname) =>
-      pathname === "/board" || pathname.startsWith("/boards/"),
-  },
-];
-
-const settingsNav: NavItem[] = [
-  {
-    href: "/settings/ai",
-    label: "AI Settings",
-    icon: Sparkles,
-    isActive: (pathname) => pathname.startsWith("/settings/ai"),
-  },
-  {
-    href: "/settings/account",
-    label: "Account",
-    icon: User,
-    isActive: (pathname) => pathname.startsWith("/settings/account"),
-  },
-];
-
-function SidebarContent({
-  pathname,
-  email,
-  onNavigate,
-}: {
-  pathname: string;
-  email: string;
-  onNavigate?: () => void;
-}) {
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center px-4">
-        <Link
-          href="/board"
-          onClick={onNavigate}
-          className="rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <BrandMark />
-        </Link>
-      </div>
-
-      <nav
-        aria-label="Primary navigation"
-        className="flex flex-1 flex-col gap-6 px-3 py-3"
-      >
-        <div className="flex flex-col gap-0.5">
-          {primaryNav.map((item) => {
-            const active = item.isActive(pathname);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onNavigate}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-[13.5px] font-medium transition-colors",
-                  active
-                    ? "bg-accent-soft text-accent"
-                    : "text-ink-secondary hover:bg-surface-muted hover:text-ink",
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-col gap-0.5">
-          <span className="px-2.5 pb-1.5 text-[11px] font-medium tracking-[0.04em] text-ink-muted uppercase">
-            Settings
-          </span>
-          {settingsNav.map((item) => {
-            const active = item.isActive(pathname);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onNavigate}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-[13.5px] font-medium transition-colors",
-                  active
-                    ? "bg-accent-soft text-accent"
-                    : "text-ink-secondary hover:bg-surface-muted hover:text-ink",
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-
-      <div className="border-t border-border p-3">
-        <Link
-          href="/settings/account"
-          onClick={onNavigate}
-          className="flex items-center gap-2.5 rounded-[7px] px-2 py-1.5 transition-colors hover:bg-surface-muted"
-          title={email}
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted text-[11px] font-medium text-ink-secondary uppercase"
-          >
-            {email.charAt(0)}
-          </span>
-          <span className="min-w-0 flex-1 truncate text-xs text-ink-secondary">
-            {email}
-          </span>
-        </Link>
-      </div>
-    </div>
-  );
-}
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { GitHubStarButton } from "@/components/ui/github-star-button";
+import { useToast } from "@/components/ui/toast";
+import { api, getErrorMessage, isUnauthorizedError } from "@/lib/api/client";
+import { formatDate } from "@/lib/utils/format";
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlQuery = pathname === "/search" ? (searchParams.get("q") ?? "") : "";
   const user = useAuthUser();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const toast = useToast();
 
+  const [searchQuery, setSearchQuery] = useState(urlQuery);
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    if (pathname === "/search") {
+      setSearchQuery(urlQuery);
+    }
+  }
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+
+  // Close profile menu on outside click or Escape
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!menuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDrawerOpen(false);
+      if (event.key === "Escape") setMenuOpen(false);
     };
+    document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     return () => {
+      document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = originalOverflow;
     };
-  }, [drawerOpen]);
+  }, [menuOpen]);
 
   // Press `/` anywhere outside inputs to focus the top search bar
   useEffect(() => {
@@ -191,6 +97,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const handleSearchChange = (nextValue: string) => {
+    setSearchQuery(nextValue);
+    if (pathname === "/search") {
+      const trimmed = nextValue.trim();
+      if (!trimmed) {
+        router.replace("/search");
+      } else {
+        const params = new URLSearchParams({ q: trimmed });
+        router.replace(`/search?${params.toString()}`);
+      }
+    }
+  };
+
   const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = searchQuery.trim();
@@ -202,67 +121,42 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.push(`/search?${params.toString()}`);
   };
 
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await api.auth.logout();
+      router.replace("/");
+    } catch (err) {
+      if (isUnauthorizedError(err)) {
+        router.replace("/");
+        return;
+      }
+      toast.error(getErrorMessage(err, "Unable to sign out."));
+      setSigningOut(false);
+      setSignOutOpen(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen bg-canvas text-ink">
-      {/* Desktop persistent sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[224px] shrink-0 border-r border-border bg-surface md:block">
-        <SidebarContent pathname={pathname} email={user.email} />
-      </aside>
-
-      {/* Mobile navigation drawer */}
-      {drawerOpen ? (
-        <div
-          className="fixed inset-0 z-40 md:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-        >
-          <div
-            className="fixed inset-0 bg-ink/25"
-            aria-hidden="true"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <aside className="relative z-10 flex h-full w-[264px] max-w-[82vw] flex-col border-r border-border bg-surface">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              aria-label="Close navigation menu"
-              className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-[6px] text-ink-muted hover:bg-surface-muted hover:text-ink"
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      {/* Top bar: Brand left · Centered search · Profile menu right */}
+      <header className="sticky top-0 z-30 shrink-0 bg-canvas/90 backdrop-blur-md">
+        <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-3 md:grid md:h-16 md:grid-cols-[1fr_minmax(0,580px)_1fr] md:gap-4 md:px-8 md:py-0">
+          {/* Left: Lockup Logo */}
+          <div className="order-1 flex shrink-0 items-center justify-start">
+            <Link
+              href="/board"
+              className="rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <SidebarContent
-              pathname={pathname}
-              email={user.email}
-              onNavigate={() => setDrawerOpen(false)}
-            />
-          </aside>
-        </div>
-      ) : null}
-
-      {/* Main area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top bar with global search — blends seamlessly into canvas */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 bg-canvas/90 px-4 backdrop-blur-md md:px-10">
-          <div className="flex shrink-0 items-center gap-2 md:hidden">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open navigation menu"
-              aria-expanded={drawerOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-[8px] text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
-            >
-              <Menu className="h-4.5 w-4.5" aria-hidden="true" />
-            </button>
-            <Link href="/board" className="rounded-[6px]">
-              <BrandMark showWordmark={false} />
+              <BrandMark size="md" />
             </Link>
           </div>
 
+          {/* Center on desktop, full-width second row on mobile: Search Bar */}
           <form
             role="search"
             onSubmit={handleSearchSubmit}
-            className="relative flex min-w-0 flex-1 md:max-w-[680px]"
+            className="relative order-3 flex w-full min-w-0 basis-full md:order-2 md:basis-auto"
           >
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted"
@@ -270,19 +164,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             />
             <input
               ref={searchInputRef}
-              type="search"
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
               value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              onChange={(event) => handleSearchChange(event.target.value)}
               placeholder="Search whiteboards, notes, and ideas..."
               maxLength={200}
               aria-label="Search whiteboards"
-              className="h-11 w-full rounded-[10px] border border-border-strong/80 bg-surface pr-12 pl-10 text-sm text-ink shadow-[0_1px_2px_rgba(32,33,31,0.04)] placeholder:text-ink-muted transition-all focus:border-ink focus:shadow-[0_2px_10px_rgba(32,33,31,0.06)] focus:outline-none"
+              className="h-10 w-full rounded-[10px] border border-border-strong/80 bg-surface pr-11 pl-10 text-sm text-ink shadow-[0_1px_2px_rgba(32,33,31,0.04)] placeholder:text-ink-muted transition-all focus:border-ink focus:shadow-[0_2px_10px_rgba(32,33,31,0.06)] focus:outline-none md:h-11"
             />
             {searchQuery ? (
               <button
                 type="button"
                 onClick={() => {
-                  setSearchQuery("");
+                  handleSearchChange("");
                   searchInputRef.current?.focus();
                 }}
                 aria-label="Clear search"
@@ -299,10 +195,129 @@ export function AppShell({ children }: { children: ReactNode }) {
               </kbd>
             )}
           </form>
-        </header>
 
-        <main className="flex min-w-0 flex-1 flex-col">{children}</main>
-      </div>
+          {/* Right: About + GitHub Star + Profile Icon & Popover */}
+          <div
+            ref={menuContainerRef}
+            className="relative order-2 flex shrink-0 items-center justify-end gap-2 md:order-3"
+          >
+            <Link
+              href="/"
+              className="hidden h-9 items-center rounded-[8px] px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink sm:inline-flex"
+            >
+              About
+            </Link>
+            <GitHubStarButton compact />
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Open profile menu"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-controls={menuOpen ? menuId : undefined}
+              title={user.email}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border-strong bg-surface text-xs font-medium text-ink uppercase shadow-[0_1px_2px_rgba(32,33,31,0.04)] transition-colors hover:border-ink hover:bg-surface-muted"
+            >
+              {user.email.charAt(0)}
+            </button>
+
+            {menuOpen ? (
+              <div
+                id={menuId}
+                role="menu"
+                className="absolute top-full right-0 z-40 mt-2 w-64 overflow-hidden rounded-[10px] border border-border bg-surface shadow-[0_10px_30px_rgba(32,33,31,0.1)]"
+              >
+                <div className="border-b border-border px-3.5 py-3">
+                  <p className="truncate text-xs font-medium text-ink">
+                    {user.email}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-ink-muted">
+                    Joined {formatDate(user.createdAt)}
+                  </p>
+                </div>
+
+                <div className="p-1.5">
+                  <Link
+                    href="/board"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+                  >
+                    <LayoutGrid
+                      className="h-3.5 w-3.5 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    My Boards
+                  </Link>
+                  <Link
+                    href="/"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+                  >
+                    <Home
+                      className="h-3.5 w-3.5 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    Home &amp; Demo
+                  </Link>
+                  <Link
+                    href="/settings/ai"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+                  >
+                    <Sparkles
+                      className="h-3.5 w-3.5 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    AI Settings (Gemini Key)
+                  </Link>
+                  <Link
+                    href="/settings/account"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+                  >
+                    <User
+                      className="h-3.5 w-3.5 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    Account
+                  </Link>
+                </div>
+
+                <div className="border-t border-border p-1.5">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setSignOutOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-left text-xs font-medium text-danger transition-colors hover:bg-danger-soft"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    Sign out
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </header>
+
+      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+
+      <ConfirmDialog
+        open={signOutOpen}
+        title="Sign out of Afterthought?"
+        description="You will need to sign in with Google again to access your boards."
+        confirmLabel="Sign out"
+        loading={signingOut}
+        onConfirm={() => void handleSignOut()}
+        onClose={() => setSignOutOpen(false)}
+      />
     </div>
   );
 }

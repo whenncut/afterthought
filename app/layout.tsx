@@ -6,11 +6,18 @@ import { themeCssVars } from "@/config/theme.config";
 
 export const metadata: Metadata = {
   title: {
-    default: "Whiteboard",
-    template: "%s — Whiteboard",
+    default: "Afterthought",
+    template: "%s — Afterthought",
   },
   description:
     "A personal knowledge archive for physical whiteboards. Capture, transcribe, and search your ideas.",
+  icons: {
+    icon: [
+      { url: "/afterthought-favicon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/afterthought-favicon.svg",
+    apple: "/afterthought-mark.svg",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

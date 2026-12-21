@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowUpRight, Loader2, Search, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowUpRight, Search } from "lucide-react";
 import { api, getErrorMessage, isUnauthorizedError } from "@/lib/api/client";
 import type { SearchResultItem } from "@/lib/types/api";
 import { slideImageUrl } from "@/lib/utils/format";
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const MAX_QUERY_LENGTH = 200;
-const DEBOUNCE_MS = 300;
+const DEBOUNCE_MS = 220;
 
 function HighlightedText({ text, query }: { text: string; query: string }) {
   const parts = splitHighlightParts(text, query);
@@ -38,24 +38,17 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
 export function SearchView() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const urlQuery = searchParams.get("q") ?? "";
-  const inputRef = useRef<HTMLInputElement>(null);
+  const rawQuery = searchParams.get("q") ?? "";
+  const trimmed = rawQuery.trim();
 
-  const [query, setQuery] = useState(urlQuery);
-  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
   const [activeQuery, setActiveQuery] = useState("");
   const [results, setResults] = useState<SearchResultItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(trimmed));
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
 
-  if (urlQuery !== prevUrlQuery) {
-    setPrevUrlQuery(urlQuery);
-    setQuery(urlQuery);
-  }
-
   const handleUnauthorized = useCallback(() => {
-    router.replace("/login?error=session_expired");
+    router.replace("/?error=session_expired");
   }, [router]);
 
   const runSearch = useCallback(
@@ -85,7 +78,6 @@ export function SearchView() {
   );
 
   useEffect(() => {
-    const trimmed = query.trim();
     if (!trimmed || trimmed.length > MAX_QUERY_LENGTH) {
       return;
     }
@@ -99,78 +91,29 @@ export function SearchView() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, runSearch]);
+  }, [trimmed, runSearch]);
 
-  const handleQueryChange = (nextValue: string) => {
-    setQuery(nextValue);
-    const nextTrimmed = nextValue.trim();
-    if (!nextTrimmed) {
-      setResults([]);
-      setError(null);
-      setLoading(false);
-      setHasSearched(false);
-      setActiveQuery("");
-    } else if (nextTrimmed.length > MAX_QUERY_LENGTH) {
-      setLoading(false);
-      setError(`Search query must be ${MAX_QUERY_LENGTH} characters or fewer.`);
-    } else if (error) {
-      setError(null);
-    }
-  };
-
-  const trimmed = query.trim();
+  const isTooLong = trimmed.length > MAX_QUERY_LENGTH;
 
   return (
     <div className="mx-auto flex w-full max-w-[960px] flex-1 flex-col px-5 py-7 md:px-10 md:py-10">
-      <header className="pb-6">
-        <h1 className="text-[22px] font-medium tracking-[-0.02em] text-ink">
-          Search
-        </h1>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Find exact words or phrases across transcriptions and overviews.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-5">
+        <div>
+          <h1 className="text-[22px] font-medium tracking-[-0.02em] text-ink">
+            {trimmed ? `Results for "${trimmed}"` : "Search"}
+          </h1>
+          <p className="mt-1 text-sm text-ink-secondary">
+            Case-insensitive text search across transcriptions and overviews.
+          </p>
+        </div>
+        <Link
+          href="/board"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back to My Boards
+        </Link>
       </header>
-
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-ink-muted"
-          aria-hidden="true"
-        />
-        <input
-          ref={inputRef}
-          type="search"
-          value={query}
-          onChange={(event) => handleQueryChange(event.target.value)}
-          placeholder="Search anything you've written on a whiteboard..."
-          maxLength={MAX_QUERY_LENGTH}
-          autoFocus
-          aria-label="Search whiteboard content"
-          className="h-12 w-full rounded-[10px] border border-border-strong bg-surface pr-11 pl-10 text-[15px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
-        />
-        {loading ? (
-          <Loader2
-            aria-label="Searching"
-            className="absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 animate-spin text-ink-muted"
-          />
-        ) : query ? (
-          <button
-            type="button"
-            onClick={() => {
-              handleQueryChange("");
-              inputRef.current?.focus();
-            }}
-            aria-label="Clear search"
-            className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        ) : null}
-      </div>
-
-      <p className="mt-2.5 text-xs text-ink-muted">
-        Case-insensitive text search across your saved slides (up to 50
-        results).
-      </p>
 
       <div className="mt-7 flex-1">
         {!trimmed ? (
@@ -182,11 +125,18 @@ export function SearchView() {
               Search your archive
             </h2>
             <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-secondary">
-              Type a keyword, decision, heading, or phrase from any transcribed
-              whiteboard to jump straight to that slide.
+              Use the search bar above to find any keyword, heading, or phrase
+              across your saved whiteboards.
             </p>
           </div>
-        ) : loading && !hasSearched ? (
+        ) : isTooLong ? (
+          <div
+            role="alert"
+            className="rounded-[10px] border border-danger-border bg-danger-soft px-5 py-4 text-sm text-danger"
+          >
+            Search query must be {MAX_QUERY_LENGTH} characters or fewer.
+          </div>
+        ) : loading ? (
           <div aria-label="Searching" className="space-y-3">
             {Array.from({ length: 3 }).map((_, index) => (
               <div
@@ -234,7 +184,6 @@ export function SearchView() {
                 {results.length === 1
                   ? "1 matching slide"
                   : `${results.length} matching slides`}
-                {activeQuery ? ` for "${activeQuery}"` : ""}
               </span>
             </div>
 

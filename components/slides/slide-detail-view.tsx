@@ -119,7 +119,7 @@ export function SlideDetailView({
   const [resizing, setResizing] = useState(false);
 
   const handleUnauthorized = useCallback(() => {
-    router.replace("/login?error=session_expired");
+    router.replace("/?error=session_expired");
   }, [router]);
 
   const fetchData = useCallback(
