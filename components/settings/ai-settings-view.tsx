@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
+  ExternalLink,
   Eye,
   EyeOff,
+  Play,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -14,9 +16,12 @@ import { api, getErrorMessage, isUnauthorizedError } from "@/lib/api/client";
 import type { AiCredentialStatus } from "@/lib/types/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
+
+const GOOGLE_AI_STUDIO_URL = "https://aistudio.google.com/apikey";
 
 const MIN_KEY_LENGTH = 10;
 const MAX_KEY_LENGTH = 4096;
@@ -325,6 +330,79 @@ export function AiSettingsView() {
                   </Button>
                 </div>
               </form>
+            </section>
+
+            {/* Simple 3-step guide + direct link to Google AI Studio */}
+            <section className="overflow-hidden rounded-[10px] border border-border bg-surface">
+              <CollapsibleSection
+                title="How to get a Gemini API key"
+                defaultOpen={!status?.configured}
+                action={
+                  <a
+                    href={GOOGLE_AI_STUDIO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-border-strong bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+                  >
+                    <span>Google AI Studio</span>
+                    <ExternalLink className="h-3 w-3 text-ink-muted" aria-hidden="true" />
+                  </a>
+                }
+              >
+                <div className="space-y-4">
+                  <ol className="space-y-2.5 text-sm text-ink-secondary">
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border bg-canvas text-[11px] font-medium text-ink">
+                        1
+                      </span>
+                      <span>
+                        Open{" "}
+                        <a
+                          href={GOOGLE_AI_STUDIO_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-ink underline decoration-border-strong underline-offset-3 hover:decoration-ink"
+                        >
+                          Google AI Studio
+                        </a>{" "}
+                        and sign in with your Google account.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border bg-canvas text-[11px] font-medium text-ink">
+                        2
+                      </span>
+                      <span>
+                        Click <strong className="font-medium text-ink">Create API key</strong>{" "}
+                        (select or create a project if prompted).
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border bg-canvas text-[11px] font-medium text-ink">
+                        3
+                      </span>
+                      <span>
+                        Copy the key and paste it into the field above.
+                      </span>
+                    </li>
+                  </ol>
+
+                  {/* Optional walkthrough video slot */}
+                  <div className="overflow-hidden rounded-[8px] border border-border">
+                    <div className="dot-grid-surface flex aspect-video w-full flex-col items-center justify-center p-4 text-center">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full border border-border-strong bg-surface text-ink shadow-xs">
+                        <Play className="ml-0.5 h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <p className="mt-2 text-xs font-medium text-ink">
+                        Key setup walkthrough
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-ink-muted">
+                        Video guide coming soon
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </CollapsibleSection>
             </section>
           </>
         )}

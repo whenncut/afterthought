@@ -239,6 +239,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                 <div className="p-1.5">
                   <Link
+                    href="/"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+                  >
+                    <Home
+                      className="h-3.5 w-3.5 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    Home
+                  </Link>
+                  <Link
                     href="/board"
                     role="menuitem"
                     onClick={() => setMenuOpen(false)}
@@ -251,18 +263,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                     My Boards
                   </Link>
                   <Link
-                    href="/"
-                    role="menuitem"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
-                  >
-                    <Home
-                      className="h-3.5 w-3.5 text-ink-muted"
-                      aria-hidden="true"
-                    />
-                    Home &amp; Demo
-                  </Link>
-                  <Link
                     href="/settings/ai"
                     role="menuitem"
                     onClick={() => setMenuOpen(false)}
@@ -272,7 +272,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       className="h-3.5 w-3.5 text-ink-muted"
                       aria-hidden="true"
                     />
-                    AI Settings (Gemini Key)
+                    AI Settings
                   </Link>
                   <Link
                     href="/settings/account"

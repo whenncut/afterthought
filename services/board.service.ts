@@ -13,7 +13,32 @@ import { boards, slides } from "@/db/schema";
 import { BusinessError } from "@/lib/errors";
 import { createR2Client, getR2BucketName } from "@/lib/storage/r2";
 import { getAiCredentialForServer } from "@/services/ai-credentials.service";
-import { transcribeWhiteboard } from "@/services/gemini.service";
+import {
+  GeminiTranscriptionError,
+  transcribeWhiteboard,
+} from "@/services/gemini.service";
+
+function formatTranscriptionFailure(error: unknown): string {
+  if (error instanceof GeminiTranscriptionError) {
+    switch (error.code) {
+      case "auth":
+        return "Gemini rejected your API key. Check your key in AI Settings and try again.";
+      case "quota":
+        return "Gemini rate limit or quota exceeded. Wait a moment or check your billing, then retry.";
+      case "model":
+        return "Configured Gemini models were unavailable for your API key. Check your key permissions and try again.";
+      case "timeout":
+        return "Gemini timed out while reading this image. The original image is saved; please try again.";
+      case "invalid_output":
+        return "Gemini returned an unexpected response format. The original image is saved; please retry.";
+      case "network":
+        return "Could not reach Gemini. The original image is saved; please try again.";
+      default:
+        break;
+    }
+  }
+  return "AI transcription failed. The original image is saved; check your Gemini credentials and try again.";
+}
 
 const MAX_SLIDE_SIZE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -271,13 +296,17 @@ export async function retrySlideProcessing(
         createdAt: slides.createdAt,
       });
     return updatedSlide;
-  } catch {
+  } catch (error) {
+    console.error("Slide retry transcription failed", {
+      slideId: slide.id,
+      code: error instanceof GeminiTranscriptionError ? error.code : "unknown",
+      status: error instanceof GeminiTranscriptionError ? error.status : undefined,
+    });
     const [updatedSlide] = await db
       .update(slides)
       .set({
         processingStatus: "failed",
-        processingError:
-          "AI transcription failed. The original image is saved; check your Gemini credentials and try again.",
+        processingError: formatTranscriptionFailure(error),
         updatedAt: new Date(),
       })
       .where(eq(slides.id, slide.id))
@@ -443,13 +472,17 @@ export async function addSlide(
         createdAt: slides.createdAt,
       });
     return processedSlide;
-  } catch {
+  } catch (error) {
+    console.error("Slide upload transcription failed", {
+      slideId: slide.id,
+      code: error instanceof GeminiTranscriptionError ? error.code : "unknown",
+      status: error instanceof GeminiTranscriptionError ? error.status : undefined,
+    });
     const [failedSlide] = await db
       .update(slides)
       .set({
         processingStatus: "failed",
-        processingError:
-          "AI transcription failed. The original image is saved; check your Gemini credentials and try again.",
+        processingError: formatTranscriptionFailure(error),
         updatedAt: new Date(),
       })
       .where(eq(slides.id, slide.id))
