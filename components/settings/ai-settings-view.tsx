@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -50,47 +51,56 @@ export function AiSettingsView() {
     async (signal?: AbortSignal) => {
       setLoading(true);
       setLoadError(null);
+
       try {
         const data = await api.aiCredentials.status(signal);
         if (signal?.aborted) return;
+
         setStatus(data);
         setLoading(false);
       } catch (err) {
         if (signal?.aborted) return;
+
         if (isUnauthorizedError(err)) {
           handleUnauthorized();
           return;
         }
+
         setLoadError(
-          getErrorMessage(err, "Unable to load AI credential status."),
+          getErrorMessage(err, "Unable to load AI credential status.")
         );
         setLoading(false);
       }
     },
-    [handleUnauthorized],
+    [handleUnauthorized]
   );
 
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
+
     api.aiCredentials
       .status(controller.signal)
       .then((data) => {
         if (cancelled || controller.signal.aborted) return;
+
         setStatus(data);
         setLoading(false);
       })
       .catch((err) => {
         if (cancelled || controller.signal.aborted) return;
+
         if (isUnauthorizedError(err)) {
           handleUnauthorized();
           return;
         }
+
         setLoadError(
-          getErrorMessage(err, "Unable to load AI credential status."),
+          getErrorMessage(err, "Unable to load AI credential status.")
         );
         setLoading(false);
       });
+
     return () => {
       cancelled = true;
       controller.abort();
@@ -99,11 +109,14 @@ export function AiSettingsView() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     const trimmed = apiKey.trim();
+
     if (trimmed.length < MIN_KEY_LENGTH) {
       setFormError("Enter a valid Gemini API key (at least 10 characters).");
       return;
     }
+
     if (apiKey.length > MAX_KEY_LENGTH) {
       setFormError("API key is too long.");
       return;
@@ -111,9 +124,15 @@ export function AiSettingsView() {
 
     setSaving(true);
     setFormError(null);
+
     try {
       const result = await api.aiCredentials.configure(provider, trimmed);
-      setStatus({ configured: result.configured, provider: result.provider });
+
+      setStatus({
+        configured: result.configured,
+        provider: result.provider,
+      });
+
       setApiKey("");
       setShowKey(false);
       toast.success("Gemini API key saved.");
@@ -122,6 +141,7 @@ export function AiSettingsView() {
         handleUnauthorized();
         return;
       }
+
       setFormError(getErrorMessage(err, "Unable to save API key."));
     } finally {
       setSaving(false);
@@ -130,19 +150,23 @@ export function AiSettingsView() {
 
   const handleDeleteKey = async () => {
     setDeleting(true);
+
     try {
       const nextStatus = await api.aiCredentials.remove();
+
       setStatus(nextStatus);
       setApiKey("");
       setShowKey(false);
       setFormError(null);
       setDeleteOpen(false);
+
       toast.success("Gemini API key removed.");
     } catch (err) {
       if (isUnauthorizedError(err)) {
         handleUnauthorized();
         return;
       }
+
       toast.error(getErrorMessage(err, "Unable to remove API key."));
     } finally {
       setDeleting(false);
@@ -150,18 +174,19 @@ export function AiSettingsView() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col px-5 py-7 md:px-10 md:py-10">
+    <div className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col px-5 py-7 md:px-8 md:py-10">
       <header className="border-b border-border pb-6">
         <h1 className="text-[22px] font-medium tracking-[-0.02em] text-ink">
           AI Settings
         </h1>
+
         <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
           Bring your own API key (BYOK) to transcribe and structure your
           whiteboard photographs.
         </p>
       </header>
 
-      <div className="mt-7 space-y-6">
+      <div className="mt-7">
         {loading ? (
           <div className="space-y-4 rounded-[10px] border border-border bg-surface p-6">
             <Skeleton className="h-5 w-40" />
@@ -182,6 +207,7 @@ export function AiSettingsView() {
               />
               <span>{loadError}</span>
             </div>
+
             <Button
               size="sm"
               variant="secondary"
@@ -192,151 +218,178 @@ export function AiSettingsView() {
             </Button>
           </div>
         ) : (
-          <>
-            {!status?.configured ? (
-              <div
-                role="status"
-                className="flex items-start gap-2.5 rounded-[8px] border border-warning-border bg-warning-soft px-4 py-3 text-sm text-warning"
-              >
-                <AlertCircle
-                  className="mt-0.5 h-4 w-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <p className="leading-relaxed">
-                  No AI provider is configured yet. Add your Gemini API key
-                  below before uploading slides so whiteboard transcription can
-                  run.
-                </p>
-              </div>
-            ) : null}
-
-            <section className="rounded-[10px] border border-border bg-surface">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
-                <h2 className="text-sm font-medium text-ink">
-                  Transcription provider
-                </h2>
-                {status?.configured ? (
-                  <Badge tone="accent">
-                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                    Configured ({status.provider ?? "gemini"})
-                  </Badge>
-                ) : (
-                  <Badge tone="neutral">Not configured</Badge>
-                )}
-              </div>
-
-              <form onSubmit={handleSubmit} noValidate className="space-y-5 p-6">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="ai-provider"
-                    className="block text-xs font-medium text-ink"
-                  >
-                    Provider
-                  </label>
-                  <select
-                    id="ai-provider"
-                    value={provider}
-                    onChange={(event) =>
-                      setProvider(event.target.value as "gemini")
-                    }
-                    disabled={saving}
-                    className="h-10 w-full rounded-[8px] border border-border-strong bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60"
-                  >
-                    <option value="gemini">Google Gemini</option>
-                  </select>
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+            {/* LEFT: API KEY CONFIGURATION */}
+            <div className="space-y-5">
+              {!status?.configured && (
+                <div
+                  role="status"
+                  className="flex items-start gap-2.5 rounded-[8px] border border-warning-border bg-warning-soft px-4 py-3 text-sm text-warning"
+                >
+                  <AlertCircle
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <p className="leading-relaxed">
+                    No AI provider is configured yet. Add your Gemini API key
+                    below before uploading slides so whiteboard transcription
+                    can run.
+                  </p>
                 </div>
+              )}
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="gemini-api-key"
-                    className="block text-xs font-medium text-ink"
-                  >
-                    {status?.configured ? "Replace Gemini API key" : "Gemini API key"}
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="gemini-api-key"
-                      type={showKey ? "text" : "password"}
-                      value={apiKey}
-                      onChange={(event) => {
-                        setApiKey(event.target.value);
-                        if (formError) setFormError(null);
-                      }}
-                      placeholder={
-                        status?.configured
-                          ? "Enter a new key to replace the saved one"
-                          : "Paste your Gemini API key"
-                      }
-                      autoComplete="off"
-                      spellCheck={false}
-                      disabled={saving}
-                      aria-invalid={formError ? "true" : undefined}
-                      aria-describedby={
-                        formError ? "gemini-key-error" : "gemini-key-help"
-                      }
-                      className="h-10 w-full rounded-[8px] border border-border-strong bg-surface pr-10 pl-3 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-60"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowKey((prev) => !prev)}
-                      aria-label={showKey ? "Hide API key" : "Show API key"}
-                      aria-pressed={showKey}
-                      className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
-                    >
-                      {showKey ? (
-                        <EyeOff className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <Eye className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                  {formError ? (
-                    <p
-                      id="gemini-key-error"
-                      role="alert"
-                      className="text-xs text-danger"
-                    >
-                      {formError}
-                    </p>
-                  ) : (
-                    <p id="gemini-key-help" className="text-xs text-ink-muted">
-                      Saving a new key replaces the current one.
-                    </p>
-                  )}
-                </div>
+              <section className="rounded-[10px] border border-border bg-surface">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
+                  <h2 className="text-sm font-medium text-ink">
+                    Transcription provider
+                  </h2>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   {status?.configured ? (
-                    <Button
-                      type="button"
-                      variant="dangerOutline"
-                      size="sm"
-                      disabled={saving || deleting}
-                      onClick={() => setDeleteOpen(true)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Remove key
-                    </Button>
+                    <Badge tone="accent">
+                      <CheckCircle2
+                        className="h-3 w-3"
+                        aria-hidden="true"
+                      />
+                      Configured ({status.provider ?? "gemini"})
+                    </Badge>
                   ) : (
-                    <span />
+                    <Badge tone="neutral">Not configured</Badge>
                   )}
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    loading={saving}
-                    disabled={deleting}
-                  >
-                    {status?.configured ? "Update key" : "Save key"}
-                  </Button>
                 </div>
-              </form>
-            </section>
 
-            {/* Simple 3-step guide + direct link to Google AI Studio */}
+                <form
+                  onSubmit={handleSubmit}
+                  noValidate
+                  className="space-y-5 p-6"
+                >
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="ai-provider"
+                      className="block text-xs font-medium text-ink"
+                    >
+                      Provider
+                    </label>
+
+                    <select
+                      id="ai-provider"
+                      value={provider}
+                      onChange={(event) =>
+                        setProvider(event.target.value as "gemini")
+                      }
+                      disabled={saving}
+                      className="h-10 w-full rounded-[8px] border border-border-strong bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+                    >
+                      <option value="gemini">Google Gemini</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="gemini-api-key"
+                      className="block text-xs font-medium text-ink"
+                    >
+                      {status?.configured
+                        ? "Replace Gemini API key"
+                        : "Gemini API key"}
+                    </label>
+
+                    <div className="relative">
+                      <input
+                        id="gemini-api-key"
+                        type={showKey ? "text" : "password"}
+                        value={apiKey}
+                        onChange={(event) => {
+                          setApiKey(event.target.value);
+                          if (formError) setFormError(null);
+                        }}
+                        placeholder={
+                          status?.configured
+                            ? "Enter a new key to replace the saved one"
+                            : "Paste your Gemini API key"
+                        }
+                        autoComplete="off"
+                        spellCheck={false}
+                        disabled={saving}
+                        aria-invalid={formError ? "true" : undefined}
+                        aria-describedby={
+                          formError ? "gemini-key-error" : "gemini-key-help"
+                        }
+                        className="h-10 w-full rounded-[8px] border border-border-strong bg-surface pr-10 pl-3 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-60"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => setShowKey((prev) => !prev)}
+                        aria-label={showKey ? "Hide API key" : "Show API key"}
+                        aria-pressed={showKey}
+                        className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                      >
+                        {showKey ? (
+                          <EyeOff
+                            className="h-4 w-4"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+
+                    {formError ? (
+                      <p
+                        id="gemini-key-error"
+                        role="alert"
+                        className="text-xs text-danger"
+                      >
+                        {formError}
+                      </p>
+                    ) : (
+                      <p
+                        id="gemini-key-help"
+                        className="text-xs text-ink-muted"
+                      >
+                        Saving a new key replaces the current one.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    {status?.configured ? (
+                      <Button
+                        type="button"
+                        variant="dangerOutline"
+                        size="sm"
+                        disabled={saving || deleting}
+                        onClick={() => setDeleteOpen(true)}
+                      >
+                        <Trash2
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        Remove key
+                      </Button>
+                    ) : (
+                      <span />
+                    )}
+
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      loading={saving}
+                      disabled={deleting}
+                    >
+                      {status?.configured ? "Update key" : "Save key"}
+                    </Button>
+                  </div>
+                </form>
+              </section>
+            </div>
+
+            {/* RIGHT: COLLAPSIBLE API KEY SETUP GUIDE */}
             <section className="overflow-hidden rounded-[10px] border border-border bg-surface">
               <CollapsibleSection
                 title="How to get a Gemini API key"
-                defaultOpen={!status?.configured}
+                defaultOpen={true}
                 action={
                   <a
                     href={GOOGLE_AI_STUDIO_URL}
@@ -345,16 +398,20 @@ export function AiSettingsView() {
                     className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-border-strong bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
                   >
                     <span>Google AI Studio</span>
-                    <ExternalLink className="h-3 w-3 text-ink-muted" aria-hidden="true" />
+                    <ExternalLink
+                      className="h-3 w-3 text-ink-muted"
+                      aria-hidden="true"
+                    />
                   </a>
                 }
               >
                 <div className="space-y-4">
-                  <ol className="space-y-2.5 text-sm text-ink-secondary">
+                  <ol className="space-y-3 text-sm text-ink-secondary">
                     <li className="flex items-start gap-2.5">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border bg-canvas text-[11px] font-medium text-ink">
                         1
                       </span>
+
                       <span>
                         Open{" "}
                         <a
@@ -368,43 +425,55 @@ export function AiSettingsView() {
                         and sign in with your Google account.
                       </span>
                     </li>
+
                     <li className="flex items-start gap-2.5">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border bg-canvas text-[11px] font-medium text-ink">
                         2
                       </span>
+
                       <span>
-                        Click <strong className="font-medium text-ink">Create API key</strong>{" "}
+                        Click{" "}
+                        <strong className="font-medium text-ink">
+                          Create API key
+                        </strong>{" "}
                         (select or create a project if prompted).
                       </span>
                     </li>
+
                     <li className="flex items-start gap-2.5">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border bg-canvas text-[11px] font-medium text-ink">
                         3
                       </span>
+
                       <span>
-                        Copy the key and paste it into the field above.
+                        Copy the key and paste it into the field on the left.
                       </span>
                     </li>
                   </ol>
 
-                  {/* Optional walkthrough video slot */}
+                  {/* Walkthrough video */}
                   <div className="overflow-hidden rounded-[8px] border border-border">
-                    <div className="dot-grid-surface flex aspect-video w-full flex-col items-center justify-center p-4 text-center">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full border border-border-strong bg-surface text-ink shadow-xs">
-                        <Play className="ml-0.5 h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <p className="mt-2 text-xs font-medium text-ink">
-                        Key setup walkthrough
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-ink-muted">
-                        Video guide coming soon
-                      </p>
+                    <div className="relative aspect-video w-full overflow-hidden bg-surface">
+                      <video
+                        className="h-full w-full object-cover"
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="auto"
+                        poster="/afterthought-mark.svg"
+                      >
+                        <source
+                          src="/Afterthought-demo-15s-v3.mp4"
+                          type="video/mp4"
+                        />
+                      </video>
                     </div>
                   </div>
                 </div>
               </CollapsibleSection>
             </section>
-          </>
+          </div>
         )}
       </div>
 

@@ -57,7 +57,7 @@ export function LandingView({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col justify-center px-5 py-10 md:px-8 md:py-16">
+      <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col justify-start px-5 pt-5 pb-8 md:px-8 md:pt-8 md:pb-10">
         <div className="max-w-[600px]">
           <h1 className="text-[32px] leading-[1.15] font-medium tracking-[-0.025em] text-ink sm:text-[40px]">
             Your ideas shouldn&apos;t disappear when the whiteboard is erased.
@@ -114,20 +114,24 @@ export function LandingView({
         </div>
 
         {/* Demo video container — replace the inner placeholder with a <video> element */}
-        <section
-          aria-label="Product demo"
-          className="mt-10 overflow-hidden rounded-[12px] border border-border bg-surface shadow-[0_2px_12px_rgba(32,33,31,0.04)] md:mt-12"
-        >
-          <div className="dot-grid-surface flex aspect-video w-full flex-col items-center justify-center p-6 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-border-strong bg-surface text-ink shadow-xs">
-              <Play className="ml-0.5 h-5 w-5" aria-hidden="true" />
-            </div>
-            <p className="mt-3 text-sm font-medium text-ink">Demo video</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Walkthrough coming soon
-            </p>
-          </div>
-        </section>
+      <section
+        aria-label="Product demo"
+        className="mt-10 overflow-hidden rounded-[12px] border border-border bg-surface shadow-[0_2px_12px_rgba(32,33,31,0.04)] md:mt-12"
+      >
+        <div className="relative aspect-video w-full overflow-hidden bg-surface">
+          <video
+            className="h-full w-full object-cover"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            poster="/afterthought-mark.svg"
+          >
+            <source src="/Afterthought-demo-15s-v3.mp4" type="video/mp4" />
+          </video>
+        </div>
+      </section>
       </main>
 
       <footer className="mx-auto flex w-full max-w-[960px] items-center justify-between px-5 py-6 text-xs text-ink-muted md:px-8">
