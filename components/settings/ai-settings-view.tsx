@@ -9,7 +9,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  Play,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -174,7 +173,7 @@ export function AiSettingsView() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col px-5 py-7 md:px-8 md:py-10">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-5 py-7 md:px-8 md:py-10">
       <header className="border-b border-border pb-6">
         <h1 className="text-[22px] font-medium tracking-[-0.02em] text-ink">
           AI Settings
@@ -219,8 +218,9 @@ export function AiSettingsView() {
           </div>
         ) : (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+
             {/* LEFT: API KEY CONFIGURATION */}
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
               {!status?.configured && (
                 <div
                   role="status"
@@ -312,7 +312,9 @@ export function AiSettingsView() {
                         disabled={saving}
                         aria-invalid={formError ? "true" : undefined}
                         aria-describedby={
-                          formError ? "gemini-key-error" : "gemini-key-help"
+                          formError
+                            ? "gemini-key-error"
+                            : "gemini-key-help"
                         }
                         className="h-10 w-full rounded-[8px] border border-border-strong bg-surface pr-10 pl-3 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-60"
                       />
@@ -330,7 +332,10 @@ export function AiSettingsView() {
                             aria-hidden="true"
                           />
                         ) : (
-                          <Eye className="h-4 w-4" aria-hidden="true" />
+                          <Eye
+                            className="h-4 w-4"
+                            aria-hidden="true"
+                          />
                         )}
                       </button>
                     </div>
@@ -386,7 +391,7 @@ export function AiSettingsView() {
             </div>
 
             {/* RIGHT: COLLAPSIBLE API KEY SETUP GUIDE */}
-            <section className="overflow-hidden rounded-[10px] border border-border bg-surface">
+            <section className="min-w-0 overflow-hidden rounded-[10px] border border-border bg-surface">
               <CollapsibleSection
                 title="How to get a Gemini API key"
                 defaultOpen={true}
@@ -450,29 +455,32 @@ export function AiSettingsView() {
                       </span>
                     </li>
                   </ol>
-
-                  {/* Walkthrough video */}
-                  <div className="overflow-hidden rounded-[8px] border border-border">
-                    <div className="relative aspect-video w-full overflow-hidden bg-surface">
-                      <video
-                        className="h-full w-full object-cover"
-                        autoPlay
-                        muted
-                        loop
-                        playsInline
-                        preload="auto"
-                        poster="/afterthought-mark.svg"
-                      >
-                        <source
-                          src="/Afterthought-demo-15s-v3.mp4"
-                          type="video/mp4"
-                        />
-                      </video>
-                    </div>
-                  </div>
                 </div>
               </CollapsibleSection>
             </section>
+
+            {/* FULL-WIDTH WALKTHROUGH VIDEO: BOTH COLUMNS */}
+            <section className="col-span-1 min-w-0 overflow-hidden rounded-[10px] border border-border bg-surface lg:col-span-2">
+              <div className="border-b border-border px-6 py-4">
+                <h2 className="text-sm font-medium text-ink">
+                  Gemini API Key Setup Walkthrough
+                </h2>
+              </div>
+
+              <div className="w-full bg-black">
+                <video
+                  className="block aspect-video w-full object-contain"
+                  autoPlay muted loop playsInline
+                  preload="metadata"
+                >
+                  <source
+                    src="/screencast_blurred.mp4"
+                    type="video/mp4"
+                  />
+                </video>
+              </div>
+            </section>
+
           </div>
         )}
       </div>
