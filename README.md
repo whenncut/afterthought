@@ -4,6 +4,8 @@
 
 <video src="public/Afterthought-demo-15s-v3.mp4" autoPlay muted loop playsInline width="100%"></video>
 
+[![Afterthought Demo](public/Afterthought-thumbnail.png)](https://github.com/whenncut/afterthought/blob/main/public/Afterthought-demo-15s-v3.mp4)
+
 Afterthought is an open-source application that turns photographs of physical whiteboards into structured, searchable, and revisit-able knowledge.
 
 BYOK to use it.
