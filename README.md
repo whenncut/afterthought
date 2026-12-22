@@ -1,10 +1,12 @@
 # Afterthought — Whiteboard to Knowledge
 
 > **Your whiteboard doesn't have to forget.**
->
-> *Scribble to notes you can revisit.*
+
+<video src="public/Afterthought-demo-15s-v3.mp4" autoPlay muted loop playsInline width="100%"></video>
 
 Afterthought is an open-source application that turns photographs of physical whiteboards into structured, searchable, and revisit-able knowledge.
+
+BYOK to use it.
 
 A whiteboard is a temporary thinking space. Afterthought makes the thinking permanent.
 
@@ -12,14 +14,16 @@ A whiteboard is a temporary thinking space. Afterthought makes the thinking perm
 
 ## The Problem
 
-People frequently use whiteboards to think, brainstorm, solve problems, plan projects, and sketch ideas. However, these thoughts are temporary:
+I use whiteboards to think, brainstorm, solve problems, plan projects, and sketch ideas all the time. 
 
-1. You take a photograph of the whiteboard.
-2. The photograph gets buried in your gallery.
+This is what happens
+
+1. I take a photograph of the whiteboard.
+2. The photograph gets buried in my gallery.
 3. The whiteboard gets erased.
 4. The ideas, decisions, and relationships between them are eventually forgotten.
 
-Existing solutions largely focus on digitising whiteboards rather than preserving the thinking behind them.
+
 
 ## The Solution
 
@@ -45,20 +49,6 @@ This is not simply an OCR application.
 
 OCR reads text. Afterthought attempts to understand the thinking represented on a whiteboard. The objective is to preserve the context and relationships between ideas, not just transcribe words.
 
-## MVP Scope
-
-Keep the first version deliberately simple — no continuous camera, additional hardware, or unnecessary complexity.
-
-| Component | Approach |
-| --- | --- |
-| Frontend | Next.js, TypeScript |
-| Backend | Next.js route handlers |
-| Database | PostgreSQL + Drizzle |
-| AI | Gemini via BYOK |
-| Storage | S3-compatible storage (Cloudflare R2) |
-| Input | Photograph upload only |
-| Output | Structured knowledge |
-| Retrieval | Searchable archive |
 
 ## Distribution & Philosophy
 
@@ -72,9 +62,6 @@ Keep the first version deliberately simple — no continuous camera, additional 
 
 Copy `.env.example` to `.env.local` and configure PostgreSQL, Google OAuth, the token encryption key, and Cloudflare R2. Register this Google OAuth redirect URI:
 
-```text
-http://localhost:3000/api/auth/google/callback
-```
 
 Use the matching public URL for production. Generate `TOKEN_ENCRYPTION_KEY` with `openssl rand -base64 32`. Keep all values server-side; do not prefix secrets with `NEXT_PUBLIC_`.
 
