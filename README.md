@@ -1,10 +1,9 @@
 # Afterthought — Whiteboard to Knowledge
 
-> **Your whiteboard doesn't have to forget.**
+**Your whiteboard doesn't have to forget.**
 
-<video src="public/Afterthought-demo-15s-v3.mp4" autoPlay muted loop playsInline width="100%"></video>
+https://github.com/user-attachments/assets/24d8c5f2-e387-4534-9e74-9ac9b3b4df87
 
-[![Afterthought Demo](public/Afterthought-thumbnail.png)](https://github.com/whenncut/afterthought/blob/main/public/Afterthought-demo-15s-v3.mp4)
 
 Afterthought is an open-source application that turns photographs of physical whiteboards into structured, searchable, and revisit-able knowledge.
 
